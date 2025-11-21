@@ -8,17 +8,20 @@ import {
   COUNTRY_INFO_PROVIDER,
   RestCountriesProvider,
 } from './country-info.provider';
+import { TravelPlan } from '../travel-plans/travel-plan.entity';
+import { DeleteCountryGuard } from './guards/delete-country.guard';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Country]), HttpModule],
+  imports: [TypeOrmModule.forFeature([Country, TravelPlan]), HttpModule],
   providers: [
     CountriesService,
     {
       provide: COUNTRY_INFO_PROVIDER,
       useClass: RestCountriesProvider,
     },
+    DeleteCountryGuard,
   ],
   controllers: [CountriesController],
-  exports: [CountriesService], // para usarlo en TravelPlansModule
+  exports: [CountriesService],
 })
 export class CountriesModule {}

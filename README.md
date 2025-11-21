@@ -221,3 +221,65 @@ Archivo: src/travel-plans/travel-plans.service.spec.ts
 * Caso 1: crear un plan de viaje válido → se llama a CountriesService.findByCodeOrFetch, se crea el plan y se guarda.
 
 * Caso 2: si endDate es anterior a startDate, el servicio debe lanzar BadRequestException.
+
+## 7. Extensión del parcial: borrado protegido, guard y middleware
+
+En el parcial se amplió la API del preparcial reutilizando los módulos existentes (CountriesModule y TravelPlansModule).  
+Se añadió un endpoint para borrar países de la caché (DELETE /api/countries/:code), protegido por un **guard** que valida un token enviado en el header x-delete-token.  
+Además, se implementó un **middleware de logging** que registra en consola las peticiones realizadas a las rutas de países y planes de viaje, incluyendo método, ruta, código de estado y tiempo de respuesta.
+
+### 7.1. Endpoint protegido y guard
+El endpoint de borrado se expone en:
+
+- `DELETE /api/countries/:code`
+
+Comportamiento:
+
+- Solo permite la operación si la petición incluye el header:
+
+  ```http
+  x-delete-token: parcial-delete-token
+  ```
+
+* Si el token no está presente o es incorrecto → respuesta 401 Unauthorized.
+
+* Si el país no existe en la base de datos → respuesta 404 Not Found.
+
+* Si el país tiene planes de viaje asociados → respuesta 400 Bad Request con un mensaje indicando que no se puede borrar.
+
+* Si no hay planes asociados → se elimina el país de la tabla countries y se retorna un mensaje de confirmación.
+
+Para validar el guard:
+
+1. Intentar borrar un país sin el header o con un valor incorrecto → la API debe responder con 401.
+
+2. Volver a intentar con el header correcto (x-delete-token: parcial-delete-token) → ahora la lógica de borrado se ejecuta (404, 400 o éxito según el estado del país).
+
+### 7.2 Middleware de logging
+Se creó el middleware LoggingMiddleware y se aplicó desde AppModule a las rutas:
+
+/countries
+
+/travel-plans
+
+Cada petición a estas rutas registra en consola una línea como:
+[LOG] GET /api/countries/COL -> 200 (45ms)
+donde se puede ver:
+
+* Método HTTP (GET, POST, DELETE, etc.).
+
+* Ruta solicitada.
+
+* Código de estado devuelto.
+
+* Tiempo total de procesamiento.
+
+Para validar el middleware:
+1. Con la aplicación ejecutándose, hacer algunas peticiones a:
+* GET /api/countries/COL
+
+* POST /api/travel-plans
+
+* DELETE /api/countries/COL (con token correcto)
+
+Revisar la consola del servidor NestJS y verificar que se imprimen los logs correspondientes con método, ruta, código y tiempo.
